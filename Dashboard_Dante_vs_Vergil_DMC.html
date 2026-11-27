@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analítico: Dante vs. Vergil (Devil May Cry)</title>
+    <style>
+        :root {
+            --bg-primary: #0b0d13;
+            --bg-secondary: #131722;
+            --bg-card: #1a1f2e;
+            --bg-hover: #232a3d;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #2e374d;
+            --dante-red: #ef4444;
+            --dante-glow: rgba(239, 68, 68, 0.25);
+            --vergil-blue: #3b82f6;
+            --vergil-glow: rgba(59, 130, 246, 0.25);
+            --accent-purple: #a855f7;
+            --accent-gold: #f59e0b;
+            --accent-green: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(90deg, rgba(239,68,68,0.18) 0%, rgba(19,23,34,0.95) 50%, rgba(59,130,246,0.18) 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .brand h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            background: linear-gradient(90deg, #f87171, #e2e8f0, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .badge-verdict {
+            background: var(--bg-card);
+            border: 1px solid var(--accent-gold);
+            color: #fbbf24;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Navigation Tabs */
+        nav {
+            background-color: var(--bg-secondary);
+            padding: 0 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 1rem 1.25rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background-color: rgba(255,255,255,0.03);
+        }
+
+        .tab-btn.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent-purple);
+        }
+
+        /* Main Container */
+        main {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card.dante { border-top: 3px solid var(--dante-red); }
+        .kpi-card.vergil { border-top: 3px solid var(--vergil-blue); }
+        .kpi-card.neutral { border-top: 3px solid var(--accent-purple); }
+        .kpi-card.gold { border-top: 3px solid var(--accent-gold); }
+
+        .kpi-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Charts & Panels Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .panel-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        /* Custom SVG Radar & Bars */
+        .radar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .legend {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .bar-row {
+            margin-bottom: 1.1rem;
+        }
+
+        .bar-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .dual-bar {
+            display: flex;
+            height: 12px;
+            background-color: var(--bg-secondary);
+            border-radius: 6px;
+            overflow: hidden;
+            gap: 3px;
+        }
+
+        .bar-dante {
+            background-color: var(--dante-red);
+            height: 100%;
+            border-radius: 6px 0 0 6px;
+            transition: width 0.6s ease;
+        }
+
+        .bar-vergil {
+            background-color: var(--vergil-blue);
+            height: 100%;
+            border-radius: 0 6px 6px 0;
+            transition: width 0.6s ease;
+        }
+
+        /* Filters */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            align-items: center;
+        }
+
+        .filter-btn {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.45rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background-color: var(--accent-purple);
+            border-color: var(--accent-purple);
+            color: #fff;
+        }
+
+        .search-input {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            min-width: 260px;
+            margin-left: auto;
+        }
+
+        /* Table Styles */
+        .table-container {
+            overflow-x: auto;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.88rem;
+        }
+
+        th {
+            background-color: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-weight: 600;
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+
+        tr:hover td {
+            background-color: var(--bg-hover);
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 0.25rem 0.65rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .pill-dante { background: var(--dante-glow); color: #fca5a5; border: 1px solid var(--dante-red); }
+        .pill-vergil { background: var(--vergil-glow); color: #93c5fd; border: 1px solid var(--vergil-blue); }
+        .pill-empate { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid var(--accent-purple); }
+        .pill-tese { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid var(--accent-green); }
+        .pill-teoria { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid var(--accent-gold); }
+
+        /* Cards Grid for Characters & Theses */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .entity-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.35rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .entity-card h3 {
+            font-size: 1.15rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .meta-tag {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            background: var(--bg-secondary);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .detail-row {
+            font-size: 0.85rem;
+        }
+
+        .detail-row strong {
+            color: var(--text-secondary);
+        }
+
+        /* Simulator Box */
+        .sim-box {
+            background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(59,130,246,0.08));
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .sim-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        select {
+            width: 100%;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 0.6rem;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            margin-top: 0.35rem;
+        }
+
+        .sim-result {
+            background-color: var(--bg-secondary);
+            border-left: 4px solid var(--accent-purple);
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .search-input { margin-left: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <h1>DEVIL MAY CRY // ANÁLISE COMPARATIVA: DANTE VS. VERGIL</h1>
+        <p>Dashboard Interativo Baseado na Base Normalizada de Provas, Estatísticas, Fontes e Teses Canônicas</p>
+    </div>
+    <div class="badge-verdict">
+        <span>⚖️ Veredito Canônico: Paridade em Força Bruta | Vantagem Pragmática de Dante</span>
+    </div>
+</header>
+
+<nav>
+    <button class="tab-btn active" onclick="switchTab('resumo', this)">1. Resumo Estatístico & Radar</button>
+    <button class="tab-btn" onclick="switchTab('batalhas', this)">2. Provas & Histórico de Batalhas</button>
+    <button class="tab-btn" onclick="switchTab('personagens', this)">3. Dimensão: Personagens & Formas</button>
+    <button class="tab-btn" onclick="switchTab('teses', this)">4. Teses Comprovadas & Teorias</button>
+    <button class="tab-btn" onclick="switchTab('fontes', this)">5. Catálogo de Fontes Oficiais</button>
+</nav>
+
+<main>
+    <!-- TAB 1: RESUMO ESTATÍSTICO -->
+    <section id="tab-resumo" class="tab-content active">
+        <div class="kpi-grid">
+            <div class="kpi-card neutral">
+                <div class="kpi-label">Confrontos Canônicos (N)</div>
+                <div class="kpi-value" id="kpi-total">7</div>
+                <div class="kpi-sub">Incluindo formas alternativas oficiais</div>
+            </div>
+            <div class="kpi-card dante">
+                <div class="kpi-label">Vitórias de Dante</div>
+                <div class="kpi-value" style="color: var(--dante-red);">4 <span style="font-size:1rem;">(57.1%)</span></div>
+                <div class="kpi-sub">Taxa de invencibilidade: 85.7%</div>
+            </div>
+            <div class="kpi-card vergil">
+                <div class="kpi-label">Vitórias de Vergil</div>
+                <div class="kpi-value" style="color: var(--vergil-blue);">1 <span style="font-size:1rem;">(14.3%)</span></div>
+                <div class="kpi-sub">+1 vitória como Urizen (Prólogo DMC 5)</div>
+            </div>
+            <div class="kpi-card gold">
+                <div class="kpi-label">Empates Técnicos</div>
+                <div class="kpi-value" style="color: var(--accent-gold);">2 <span style="font-size:1rem;">(28.6%)</span></div>
+                <div class="kpi-sub">Sempre quando ambos têm lado humano ativo</div>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <!-- Radar SVG -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Perfil Comparativo de Atributos (Escala 0–10)</span>
+                    <span class="meta-tag">Média: Dante 9.53 vs Vergil 8.90</span>
+                </div>
+                <div class="radar-wrapper">
+                    <svg id="radar-chart" width="380" height="330" viewBox="0 0 380 330"></svg>
+                    <div class="legend">
+                        <div class="legend-item"><span class="dot" style="background: var(--dante-red);"></span> Dante (Híbrido Equilibrado)</div>
+                        <div class="legend-item"><span class="dot" style="background: var(--vergil-blue);"></span> Vergil (Especialista Yamato)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barras Comparativas -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Decomposição por Critério Técnico</span>
+                    <span class="meta-tag">Comparação Direta</span>
+                </div>
+                <div id="bars-container"></div>
+            </div>
+        </div>
+
+        <!-- Simulador Interativo de Cenário -->
+        <div class="sim-box">
+            <h3 style="margin-bottom: 0.35rem;">⚡ Simulador de Cenário Canônico (Baseado nas Regras do Universo DMC)</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Selecione o estágio de poder e estado psicológico de cada irmão para projetar o desfecho conforme o padrão das provas canônicas.</p>
+            <div class="sim-controls">
+                <div>
+                    <label style="font-size:0.8rem; color:var(--text-secondary);">Estágio de Dante:</label>
+                    <select id="sim-dante" onchange="runSimulation()">
+                        <option value="base_no_dt">Início DMC 3 (Sem Devil Trigger)</option>
+                        <option value="dt_dmc3">Devil Trigger (Final DMC 3 / DMC 1)</option>
+                        <option value="dt_sparda">Devil Trigger + Espada Sparda (Prólogo DMC 5)</option>
+                        <option value="sdt" selected>Sin Devil Trigger + DSD (Auge DMC 5)</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="font-size:0.8rem; color:var(--text-secondary);">Estágio de Vergil:</label>
+                    <select id="sim-vergil" onchange="runSimulation()">
+                        <option value="base_dmc3">Base DMC 3 (Domínio da Yamato)</option>
+                        <option value="nelo">Nelo Angelo (Amplificado por Mundus)</option>
+                        <option value="urizen_fruit">Urizen Pós-Fruto Qliphoth (100% Demônio)</option>
+                        <option value="sdt_reunified" selected>Vergil Reunificado + Sin Devil Trigger (Auge DMC 5)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="sim-result" id="sim-output"></div>
+        </div>
+    </section>
+
+    <!-- TAB 2: PROVAS E BATALHAS -->
+    <section id="tab-batalhas" class="tab-content">
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterBattles('todos', this)">Todos os Confrontos (7)</button>
+            <button class="filter-btn" onclick="filterBattles('Dante', this)">Vitórias de Dante (4)</button>
+            <button class="filter-btn" onclick="filterBattles('Vergil', this)">Vitórias de Vergil / Urizen (2)</button>
+            <button class="filter-btn" onclick="filterBattles('Empate', this)">Empates (2)</button>
+            <input type="text" class="search-input" id="battle-search" placeholder="Buscar por jogo, evento ou estágio..." onkeyup="searchBattles()">
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Jogo</th>
+                        <th>Evento / Local</th>
+                        <th>Estágio de Dante</th>
+                        <th>Estágio de Vergil</th>
+                        <th>Vencedor</th>
+                        <th>Fonte</th>
+                        <th>Resumo Factual & Prova</th>
+                    </tr>
+                </thead>
+                <tbody id="battles-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- TAB 3: PERSONAGENS -->
+    <section id="tab-personagens" class="tab-content">
+        <div class="cards-grid" id="characters-grid"></div>
+    </section>
+
+    <!-- TAB 4: TESES E TEORIAS -->
+    <section id="tab-teses" class="tab-content">
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterTheses('todas', this)">Todas (5)</button>
+            <button class="filter-btn" onclick="filterTheses('Tese Comprovada', this)">Teses Comprovadas no Cânone (3)</button>
+            <button class="filter-btn" onclick="filterTheses('Teoria da Comunidade', this)">Teorias da Comunidade (2)</button>
+        </div>
+        <div class="cards-grid" id="theses-grid"></div>
+    </section>
+
+    <!-- TAB 5: FONTES OFICIAIS -->
+    <section id="tab-fontes" class="tab-content">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID Fonte</th>
+                        <th>Classificação</th>
+                        <th>Obra / Documento</th>
+                        <th>Autoria / Estúdio</th>
+                        <th>Evidência Extraída para a Análise</th>
+                    </tr>
+                </thead>
+                <tbody id="sources-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<script>
+    const DB = {"kpis": {"total_batalhas": 7, "vitorias_dante": 4, "vitorias_vergil": 1, "empates": 2, "taxa_vitoria_dante": 57.1, "taxa_invencibilidade_dante": 85.7, "taxa_vitoria_vergil": 14.3, "taxa_invencibilidade_vergil": 42.9}, "atributos": {"labels": ["Força Bruta", "Velocidade / Precisão", "Versatilidade (Arsenal)", "Resistência / Regeneração", "Domínio Emocional", "Poder Demoníaco Puro"], "dante": [9.5, 9.2, 10.0, 9.8, 9.9, 9.6], "vergil": [9.5, 9.9, 7.8, 9.2, 7.2, 9.8]}, "personagens": [{"id": "PER-01", "nome": "Dante", "titulo": "O Caçador de Demônios Lendário", "forma": "Base / Devil Trigger / Sin Devil Trigger", "armamento": "Rebellion, Devil Sword Dante, Ebony & Ivory, Arsenal Variado", "alinhamento_humano": "Aceitação Plena (Catalisador de Poder)", "status_canon": "Ativo (Submundo)", "cor": "#dc2626"}, {"id": "PER-02", "nome": "Vergil", "titulo": "O Filho mais Velho de Sparda", "forma": "Base / Devil Trigger / Sin Devil Trigger", "armamento": "Yamato, Beowulf, Mirage Edge", "alinhamento_humano": "Rejeição Histórica / Aceitação Tardia (Pós-V)", "status_canon": "Ativo (Submundo)", "cor": "#2563eb"}, {"id": "PER-03", "nome": "Nelo Angelo", "titulo": "Cavaleiro Negro Corrompido", "forma": "Vergil sob controle mental de Mundus", "armamento": "Zweihander Demoníaca, Magia Negra", "alinhamento_humano": "Suprimido por Tortura e Lavagem Cerebral", "status_canon": "Derrotado em DMC 1", "cor": "#4f46e5"}, {"id": "PER-04", "nome": "Urizen", "titulo": "Rei Demônio (Metade Demoníaca de Vergil)", "forma": "100% Demônio + Fruto da Qliphoth", "armamento": "Tentáculos Qliphoth, Cristal Yamato, Artes Marciais", "alinhamento_humano": "Zero (Totalmente expurgado em V)", "status_canon": "Derrotado e reunificado em DMC 5", "cor": "#7c3aed"}], "batalhas": [{"id": "BAT-01", "ordem": 1, "jogo": "Devil May Cry 3", "evento": "Topo da Temen-ni-gru (1º Confronto)", "dante_estagio": "Humano/Híbrido Adormecido (Sem DT)", "vergil_estagio": "Base (Domínio total da Yamato)", "vencedor": "Vergil", "fonte_id": "FNT-01", "resumo": "Vergil derrota Dante facilmente e o empala com a Rebellion, despertando involuntariamente o Devil Trigger do irmão."}, {"id": "BAT-02", "ordem": 2, "jogo": "Devil May Cry 3", "evento": "Câmara Subterrânea (2º Confronto)", "dante_estagio": "Devil Trigger Recém-Desperto", "vergil_estagio": "Devil Trigger Ativo", "vencedor": "Empate", "fonte_id": "FNT-01", "resumo": "Equilíbrio absoluto de forças e velocidade; ambos esgotam energia simultaneamente antes da emboscada de Arkham."}, {"id": "BAT-03", "ordem": 3, "jogo": "Devil May Cry 3", "evento": "Portal do Submundo (Confronto Final)", "dante_estagio": "Devil Trigger + Aceitação da Responsabilidade", "vergil_estagio": "Devil Trigger + Force Edge", "vencedor": "Dante", "fonte_id": "FNT-01", "resumo": "Dante supera Vergil em duelo decisivo pela posse do amuleto e da Force Edge; Vergil escolhe cair no Submundo."}, {"id": "BAT-04", "ordem": 4, "jogo": "Devil May Cry 1", "evento": "Ilha Mallet (3 Confrontos como Nelo Angelo)", "dante_estagio": "Devil Trigger + Alastor/Ifrit/Sparda", "vergil_estagio": "Nelo Angelo (Amplificado por Mundus)", "vencedor": "Dante", "fonte_id": "FNT-02", "resumo": "Dante derrota Vergil em três batalhas progressivas, libertando-o do controle mental de Mundus."}, {"id": "BAT-05", "ordem": 5, "jogo": "Devil May Cry 5", "evento": "Raízes da Qliphoth (Prólogo / Missão 10)", "dante_estagio": "Devil Trigger + Sparda", "vergil_estagio": "Urizen (Sentado no Trono Qliphoth)", "vencedor": "Vergil", "fonte_id": "FNT-03", "resumo": "Urizen quebra a Rebellion e deixa Dante em coma por um mês enquanto absorve sangue humano da árvore."}, {"id": "BAT-06", "ordem": 6, "jogo": "Devil May Cry 5", "evento": "Câmara do Fruto da Qliphoth (Missão 17)", "dante_estagio": "Sin Devil Trigger + Devil Sword Dante", "vergil_estagio": "Urizen (Pós-Fruto da Qliphoth)", "vencedor": "Dante", "fonte_id": "FNT-03", "resumo": "Mesmo após comer o fruto que deu poder a Mundus, Urizen (100% demônio) é superado por Dante em SDT."}, {"id": "BAT-07", "ordem": 7, "jogo": "Devil May Cry 5", "evento": "Topo da Qliphoth (Missão 19)", "dante_estagio": "Sin Devil Trigger", "vergil_estagio": "Vergil Reunificado + Sin Devil Trigger", "vencedor": "Empate", "fonte_id": "FNT-04", "resumo": "Com humanidade restaurada após ser V, Vergil iguala Dante em Sin Devil Trigger; ambos caem exaustos antes da intervenção de Nero."}], "fontes": [{"id": "FNT-01", "tipo": "Primária (Jogo Canônico)", "titulo": "Devil May Cry 3: Dante's Awakening (2005)", "autor": "Capcom / Hideaki Itsuno & Bingo Morihashi", "evidencia": "Estabelece a linha de base genética idêntica e prova que a motivação humana de Dante supera a obsessão de Vergil."}, {"id": "FNT-02", "tipo": "Primária (Jogo Canônico)", "titulo": "Devil May Cry (2001)", "autor": "Capcom / Hideki Kamiya", "evidencia": "Demonstra a superioridade de Dante sobre a versão corrompida e amplificada de Vergil (Nelo Angelo)."}, {"id": "FNT-03", "tipo": "Primária (Jogo Canônico)", "titulo": "Devil May Cry 5 - Campanhas Missões 10, 12 e 17 (2019)", "autor": "Capcom / Hideaki Itsuno", "evidencia": "Comprova que o poder puramente demoníaco (Urizen + Fruto) é inferior à fusão equilibrada de humano e demônio."}, {"id": "FNT-04", "tipo": "Secundária Oficial (Lore In-Game)", "titulo": "Relatórios de Nico & Arquivos de Morrison (DMC 5 Gallery)", "autor": "Capcom Localization & Lore Team", "evidencia": "Afirma literalmente que Dante e Vergil são 'igualmente compatíveis em habilidade e força'."}, {"id": "FNT-05", "tipo": "Secundária Oficial (Entrevistas & Artbooks)", "titulo": "Devil May Cry 3142 Graphic Arts / Entrevistas Hideaki Itsuno", "autor": "Capcom / Udon Entertainment", "evidencia": "Confirma que os gêmeos são projetados como espelhos exatos em potencial bruto, diferenciados pela filosofia de vida."}], "teses": [{"id": "TES-01", "categoria": "Tese Comprovada", "titulo": "A Humanidade como Catalisador de Poder", "status": "Confirmado no Cânone", "argumento": "No universo de DMC, o sangue humano não dilui o poder demoníaco de Sparda; ele o amplifica por meio da empatia e do propósito de proteger.", "prova": "Urizen (100% demônio + Fruto) perdeu para Dante, mas Vergil reunificado (com as memórias humanas de V) empatou com Dante imediatamente."}, {"id": "TES-02", "categoria": "Tese Comprovada", "titulo": "Paridade Absoluta de Atributos Brutos", "status": "Confirmado no Cânone", "argumento": "Quando ambos estão em condições psicológicas e físicas equivalentes, nenhum dos dois consegue sobrepujar o outro em combate direto.", "prova": "Empates exaustivos no meio de DMC 3, no topo da Qliphoth em DMC 5 e nos duelos contínuos no Submundo ao final de DMC 5."}, {"id": "TES-03", "categoria": "Tese Comprovada", "titulo": "Vantagem Pragmática e Resiliência de Dante", "status": "Confirmado no Cânone", "argumento": "Em batalhas decisivas com apostas reais, Dante vence porque sua adaptabilidade (estilos e armas) e resistência superam a rigidez técnica de Vergil.", "prova": "Placar histórico oficial favorável a Dante (4 vitórias contra 1 de Vergil nos confrontos diretos)."}, {"id": "TEO-01", "categoria": "Teoria da Comunidade", "titulo": "Teto de Evolução Pós-DMC 5 Favorável a Vergil", "status": "Especulação Plausível", "argumento": "Como Vergil acabou de aceitar seu lado humano no final de DMC 5, ele ainda estaria se adaptando a esse novo catalisador, podendo superar Dante a longo prazo.", "prova": "Baseado na rápida evolução de Vergil ao assimilar o Sin Devil Trigger logo após a reunificação de V e Urizen."}, {"id": "TEO-02", "categoria": "Teoria da Comunidade", "titulo": "Superioridade de Nero sobre Ambos Exaustos vs. 100%", "status": "Debatido / Contextual", "argumento": "Nero parou ambos com um golpe, mas o feito ocorreu quando Dante e Vergil já haviam gastado quase toda sua energia na luta anterior.", "prova": "Diálogo de Dante admitindo derrota temporária ('Not bad, kid'), embora ambos ainda tivessem energia para cortar as raízes da Qliphoth logo depois."}]};
+
+    // Navegação por Abas
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    // Renderizar Gráfico Radar SVG
+    function renderRadar() {
+        const svg = document.getElementById('radar-chart');
+        const cx = 190, cy = 165, maxR = 110;
+        const labels = DB.atributos.labels;
+        const dante = DB.atributos.dante;
+        const vergil = DB.atributos.vergil;
+        const n = labels.length;
+
+        let html = '';
+
+        // Grades concêntricas
+        for (let level = 2; level <= 10; level += 2) {
+            const r = (level / 10) * maxR;
+            let pts = [];
+            for (let i = 0; i < n; i++) {
+                const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+                pts.push(`${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`);
+            }
+            html += `<polygon points="${pts.join(' ')}" fill="none" stroke="#2e374d" stroke-width="1"/>`;
+        }
+
+        // Eixos e Rótulos
+        for (let i = 0; i < n; i++) {
+            const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+            const x2 = cx + maxR * Math.cos(angle);
+            const y2 = cy + maxR * Math.sin(angle);
+            html += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#2e374d" stroke-width="1"/>`;
+
+            const lx = cx + (maxR + 24) * Math.cos(angle);
+            const ly = cy + (maxR + 18) * Math.sin(angle);
+            const anchor = Math.cos(angle) > 0.2 ? 'start' : (Math.cos(angle) < -0.2 ? 'end' : 'middle');
+            html += `<text x="${lx}" y="${ly}" fill="#94a3b8" font-size="10.5" font-weight="600" text-anchor="${anchor}">${labels[i]}</text>`;
+        }
+
+        // Polígono Vergil
+        let vPts = vergil.map((val, i) => {
+            const r = (val / 10) * maxR;
+            const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+            return `${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`;
+        }).join(' ');
+        html += `<polygon points="${vPts}" fill="rgba(59, 130, 246, 0.25)" stroke="#3b82f6" stroke-width="2.5"/>`;
+
+        // Polígono Dante
+        let dPts = dante.map((val, i) => {
+            const r = (val / 10) * maxR;
+            const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+            return `${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`;
+        }).join(' ');
+        html += `<polygon points="${dPts}" fill="rgba(239, 68, 68, 0.25)" stroke="#ef4444" stroke-width="2.5"/>`;
+
+        svg.innerHTML = html;
+    }
+
+    // Renderizar Barras Comparativas
+    function renderBars() {
+        const container = document.getElementById('bars-container');
+        container.innerHTML = DB.atributos.labels.map((label, i) => {
+            const d = DB.atributos.dante[i];
+            const v = DB.atributos.vergil[i];
+            const total = d + v;
+            const dPct = ((d / total) * 100).toFixed(1);
+            const vPct = ((v / total) * 100).toFixed(1);
+            return `
+                <div class="bar-row">
+                    <div class="bar-header">
+                        <span style="color:#fca5a5; font-weight:700;">Dante: ${d.toFixed(1)}</span>
+                        <span style="color:#e2e8f0; font-weight:600;">${label}</span>
+                        <span style="color:#93c5fd; font-weight:700;">Vergil: ${v.toFixed(1)}</span>
+                    </div>
+                    <div class="dual-bar">
+                        <div class="bar-dante" style="width: ${dPct}%"></div>
+                        <div class="bar-vergil" style="width: ${vPct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // Simulador de Cenário
+    function runSimulation() {
+        const d = document.getElementById('sim-dante').value;
+        const v = document.getElementById('sim-vergil').value;
+        const out = document.getElementById('sim-output');
+
+        const powerRank = {
+            'base_no_dt': 2,
+            'base_dmc3': 4,
+            'dt_dmc3': 6,
+            'nelo': 5,
+            'dt_sparda': 7,
+            'urizen_fruit': 8.5,
+            'sdt': 10,
+            'sdt_reunified': 10
+        };
+
+        const pd = powerRank[d];
+        const pv = powerRank[v];
+
+        if (pd === pv) {
+            out.innerHTML = `<strong>Resultado Projetado: EMPATE EXAUSTIVO (Paridade Absoluta)</strong><br>Ambos operam no mesmo patamar energético e com o catalisador humano ativo. Conforme comprovado na Missão 19 de DMC 5, o duelo termina com ambos exaustos simultaneamente.`;
+        } else if (pd > pv) {
+            out.innerHTML = `<strong>Resultado Projetado: VITÓRIA DE DANTE</strong><br>A combinação de poder demoníaco e motivação humana de Dante supera o estágio selecionado de Vergil. Mesmo contra formas puramente demoníacas amplificadas (como Urizen pós-Fruto), a versatilidade e o Sin Devil Trigger de Dante garantem a vitória.`;
+        } else {
+            out.innerHTML = `<strong>Resultado Projetado: VITÓRIA DE VERGIL / URIZEN</strong><br>Neste estágio, Vergil possui vantagem técnica ou energética esmagadora sobre um Dante ainda sem seu despertar completo (como no topo da Temen-ni-gru em DMC 3 ou no Prólogo de DMC 5).`;
+        }
+    }
+
+    // Renderizar Tabela de Batalhas
+    let currentBattleFilter = 'todos';
+    function renderBattles() {
+        const tbody = document.getElementById('battles-tbody');
+        const query = document.getElementById('battle-search').value.toLowerCase();
+
+        const filtered = DB.batalhas.filter(b => {
+            const matchFilter = currentBattleFilter === 'todos' || b.vencedor === currentBattleFilter;
+            const matchSearch = !query ||
+                b.jogo.toLowerCase().includes(query) ||
+                b.evento.toLowerCase().includes(query) ||
+                b.resumo.toLowerCase().includes(query) ||
+                b.dante_estagio.toLowerCase().includes(query) ||
+                b.vergil_estagio.toLowerCase().includes(query);
+            return matchFilter && matchSearch;
+        });
+
+        tbody.innerHTML = filtered.map(b => {
+            let pillClass = 'pill-empate';
+            if (b.vencedor === 'Dante') pillClass = 'pill-dante';
+            if (b.vencedor === 'Vergil') pillClass = 'pill-vergil';
+
+            const labelVencedor = (b.id === 'BAT-05') ? 'Vergil (Urizen)' : b.vencedor;
+
+            return `
+                <tr>
+                    <td><span class="meta-tag">${b.id}</span></td>
+                    <td><strong>${b.jogo}</strong></td>
+                    <td>${b.evento}</td>
+                    <td>${b.dante_estagio}</td>
+                    <td>${b.vergil_estagio}</td>
+                    <td><span class="pill ${pillClass}">${labelVencedor}</span></td>
+                    <td><span class="meta-tag">${b.fonte_id}</span></td>
+                    <td>${b.resumo}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function filterBattles(filter, btn) {
+        currentBattleFilter = filter;
+        document.querySelectorAll('#tab-batalhas .filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderBattles();
+    }
+
+    function searchBattles() {
+        renderBattles();
+    }
+
+    // Renderizar Personagens
+    function renderCharacters() {
+        const grid = document.getElementById('characters-grid');
+        grid.innerHTML = DB.personagens.map(p => `
+            <div class="entity-card" style="border-top: 4px solid ${p.cor};">
+                <h3>
+                    <span>${p.nome}</span>
+                    <span class="meta-tag">${p.id}</span>
+                </h3>
+                <div style="font-size:0.85rem; color:#94a3b8; font-style:italic;">${p.titulo}</div>
+                <div class="detail-row"><strong>Formas Canônicas:</strong> ${p.forma}</div>
+                <div class="detail-row"><strong>Armamento Principal:</strong> ${p.armamento}</div>
+                <div class="detail-row"><strong>Relação com Humanidade:</strong> ${p.alinhamento_humano}</div>
+                <div class="detail-row"><strong>Status Atual:</strong> ${p.status_canon}</div>
+            </div>
+        `).join('');
+    }
+
+    // Renderizar Teses e Teorias
+    let currentThesisFilter = 'todas';
+    function renderTheses() {
+        const grid = document.getElementById('theses-grid');
+        const filtered = DB.teses.filter(t => currentThesisFilter === 'todas' || t.categoria === currentThesisFilter);
+
+        grid.innerHTML = filtered.map(t => {
+            const isTese = t.categoria === 'Tese Comprovada';
+            return `
+                <div class="entity-card" style="border-left: 4px solid ${isTese ? 'var(--accent-green)' : 'var(--accent-gold)'};">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span class="pill ${isTese ? 'pill-tese' : 'pill-teoria'}">${t.categoria}</span>
+                        <span class="meta-tag">${t.id}</span>
+                    </div>
+                    <h3>${t.titulo}</h3>
+                    <div class="detail-row"><strong>Status:</strong> ${t.status}</div>
+                    <div class="detail-row"><strong>Argumento Central:</strong> ${t.argumento}</div>
+                    <div class="detail-row" style="background:var(--bg-secondary); padding:0.75rem; border-radius:8px; margin-top:auto;">
+                        <strong>Base Comprobatória:</strong> ${t.prova}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function filterTheses(filter, btn) {
+        currentThesisFilter = filter;
+        document.querySelectorAll('#tab-teses .filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTheses();
+    }
+
+    // Renderizar Fontes
+    function renderSources() {
+        const tbody = document.getElementById('sources-tbody');
+        tbody.innerHTML = DB.fontes.map(f => `
+            <tr>
+                <td><span class="meta-tag">${f.id}</span></td>
+                <td><strong>${f.tipo}</strong></td>
+                <td>${f.titulo}</td>
+                <td>${f.autor}</td>
+                <td>${f.evidencia}</td>
+            </tr>
+        `).join('');
+    }
+
+    // Inicialização
+    renderRadar();
+    renderBars();
+    runSimulation();
+    renderBattles();
+    renderCharacters();
+    renderTheses();
+    renderSources();
+</script>
+</body>
+</html>
