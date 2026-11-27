@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Analítico: Satoru Gojo vs. Ryomen Sukuna</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #334155;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --gojo: #38bdf8;
+    --gojo-dim: rgba(56, 189, 248, 0.2);
+    --sukuna: #f43f5e;
+    --sukuna-dim: rgba(244, 63, 94, 0.2);
+    --accent: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; }
+  
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px; gap: 16px; }
+  header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+  header p { color: var(--text-muted); font-size: 0.9rem; }
+  .badge-vs { background: linear-gradient(90deg, var(--gojo), var(--sukuna)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; position: relative; overflow: hidden; }
+  .kpi-card::before { content: ""; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--accent); }
+  .kpi-card.gojo::before { background: var(--gojo); }
+  .kpi-card.sukuna::before { background: var(--sukuna); }
+  .kpi-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
+  .kpi-value { font-size: 1.8rem; font-weight: 700; }
+  .kpi-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* Charts Section */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .panel-title { font-size: 1.1rem; font-weight: 600; }
+  .legend { display: flex; gap: 16px; font-size: 0.85rem; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.gojo { background: var(--gojo); }
+  .dot.sukuna { background: var(--sukuna); }
+
+  /* Attribute Bars */
+  .attr-row { margin-bottom: 14px; }
+  .attr-labels { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+  .attr-name { font-weight: 500; color: var(--text); }
+  .attr-scores { font-family: monospace; font-size: 0.85rem; }
+  .bar-track { display: flex; height: 10px; background: var(--bg); border-radius: 6px; overflow: hidden; gap: 2px; }
+  .bar-gojo { background: var(--gojo); height: 100%; transition: width 0.4s ease; }
+  .bar-sukuna { background: var(--sukuna); height: 100%; transition: width 0.4s ease; }
+
+  /* Radar SVG */
+  .radar-container { display: flex; justify-content: center; align-items: center; height: 320px; }
+  svg text { fill: var(--text-muted); font-size: 11px; }
+
+  /* Filters & Table */
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  select, input { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; outline: none; }
+  select:focus, input:focus { border-color: var(--gojo); }
+  input { flex: 1; min-width: 200px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; padding: 12px; background: rgba(15, 23, 42, 0.6); color: var(--text-muted); font-weight: 600; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+  th:hover { color: var(--text); }
+  td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+  .tag { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+  .tag-gojo { background: var(--gojo-dim); color: var(--gojo); }
+  .tag-sukuna { background: var(--sukuna-dim); color: var(--sukuna); }
+  .tag-fato { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+  .tag-arg { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+  .tag-tese { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+  .weight-pill { font-weight: 700; font-family: monospace; padding: 2px 6px; background: var(--bg); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Análise Relacional: <span class="badge-vs">Satoru Gojo vs. Ryomen Sukuna</span></h1>
+      <p>Dashboard interativo baseado na base normalizada de fatos, provas canônicas, estatísticas e teses (Jujutsu Kaisen)</p>
+    </div>
+    <div style="font-size: 0.85rem; color: var(--text-muted); text-align: right;">
+      Modelo Dimensional: 5 Tabelas<br>Ref. Canônica: Cap. 221–236+
+    </div>
+  </header>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card sukuna">
+      <div class="kpi-title">Vencedor Oficial (Cap. 236)</div>
+      <div class="kpi-value" style="color: var(--sukuna);">Ryomen Sukuna</div>
+      <div class="kpi-sub">7 Registros de Evidência | Peso Médio: 9.43</div>
+    </div>
+    <div class="kpi-card gojo">
+      <div class="kpi-title">Domínio Técnico Direto</div>
+      <div class="kpi-value" style="color: var(--gojo);">Satoru Gojo</div>
+      <div class="kpi-sub">7 Registros de Evidência | Peso Médio: 8.71</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Média Atributos (0-10)</div>
+      <div class="kpi-value">9.50 <span style="font-size:1rem;color:var(--text-muted)">vs</span> 9.25</div>
+      <div class="kpi-sub">Sukuna (9.50) vs. Gojo (9.25) em 8 critérios</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Base de Evidências</div>
+      <div class="kpi-value" id="kpi-filtered-count">14</div>
+      <div class="kpi-sub">Fatos Canônicos, Argumentos e Teses</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Comparativo de Atributos Técnicos (0–10)</div>
+        <div class="legend">
+          <div class="legend-item"><span class="dot gojo"></span>Gojo</div>
+          <div class="legend-item"><span class="dot sukuna"></span>Sukuna</div>
+        </div>
+      </div>
+      <div id="bars-container"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Radar de Desempenho Multidimensional</div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">Escala 6.0 a 10.0</div>
+      </div>
+      <div class="radar-container" id="radar-container"></div>
+      <p id="attr-detail" style="font-size: 0.85rem; color: var(--text-muted); text-align: center; margin-top: 8px; min-height: 40px;">
+        Passe o mouse ou clique em um atributo à esquerda para ver a justificativa técnica.
+      </p>
+    </div>
+  </div>
+
+  <!-- Interactive Fact Table -->
+  <div class="panel">
+    <div class="panel-header">
+      <div class="panel-title">Base Normalizada de Fatos, Provas, Argumentos e Teses</div>
+    </div>
+    <div class="filters">
+      <select id="filter-char">
+        <option value="ALL">Todos os Personagens</option>
+        <option value="Satoru Gojo">Favorece: Satoru Gojo</option>
+        <option value="Ryomen Sukuna">Favorece: Ryomen Sukuna</option>
+      </select>
+      <select id="filter-type">
+        <option value="ALL">Todos os Tipos de Registro</option>
+        <option value="Fato/Prova Canônica">Fato/Prova Canônica</option>
+        <option value="Argumento Lógico">Argumento Lógico</option>
+        <option value="Tese/Teoria">Tese/Teoria</option>
+      </select>
+      <select id="filter-cat">
+        <option value="ALL">Todas as Categorias</option>
+      </select>
+      <input type="text" id="filter-search" placeholder="Buscar por palavra-chave (ex: Mahoraga, Heian, Vazio Roxo, 236)...">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 70px;" onclick="sortTable('id')">ID ↕</th>
+            <th style="width: 150px;" onclick="sortTable('personagem')">Favorece ↕</th>
+            <th style="width: 165px;" onclick="sortTable('tipo')">Classificação ↕</th>
+            <th style="width: 150px;" onclick="sortTable('categoria')">Categoria ↕</th>
+            <th>Evidência / Descrição Detalhada</th>
+            <th style="width: 110px;" onclick="sortTable('capitulo')">Ref. ↕</th>
+            <th style="width: 80px;" onclick="sortTable('peso')">Peso ↕</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const atributos = [
+  { criterio: "Defesa / Intangibilidade", gojo: 10.0, sukuna: 8.5, obs: "Mugen torna Gojo intocável à maioria dos ataques; Sukuna depende de reforço e Energia Reversa." },
+  { criterio: "Combate Corpo a Corpo", gojo: 9.8, sukuna: 9.5, obs: "Gojo domina com Azul no corpo a corpo; Sukuna compensa na forma Heian com 4 braços." },
+  { criterio: "Refinamento de Domínio", gojo: 9.5, sukuna: 9.5, obs: "Empate técnico exato dentro da barreira em termos de refinamento puro." },
+  { criterio: "Vantagem Estrutural de Domínio", gojo: 8.0, sukuna: 10.0, obs: "Santuário Malevolente sem barreira destrói a casca externa do Vazio Ilimitado." },
+  { criterio: "Reservas de Energia Amaldiçoada", gojo: 8.5, sukuna: 10.0, obs: "Sukuna possui mais do dobro da energia de Yuta; Gojo compensa com eficiência próxima a zero." },
+  { criterio: "Eficiência de Energia", gojo: 10.0, sukuna: 9.0, obs: "Seis Olhos garantem gasto infinitesimal de energia amaldiçoada a Gojo." },
+  { criterio: "QI de Batalha e Adaptação", gojo: 9.5, sukuna: 10.0, obs: "Gojo improvisa cura de técnica; Sukuna replica o corte espacial após observar Mahoraga." },
+  { criterio: "Poder Destrutivo Máximo", gojo: 9.2, sukuna: 9.5, obs: "Vazio Roxo irrestrito vs. Kamino (Flecha de Fogo) e Desmantelar que corta o mundo." }
+];
+
+const registros = [
+  { id: "EV-01", personagem: "Ryomen Sukuna", tipo: "Fato/Prova Canônica", categoria: "Resultado Oficial", titulo: "Vitória definitiva em Shinjuku", desc: "Sukuna derrotou e matou Satoru Gojo cortando-o ao meio ao final da Batalha dos Mais Fortes.", capitulo: "Cap. 236", peso: 10 },
+  { id: "EV-02", personagem: "Ryomen Sukuna", tipo: "Fato/Prova Canônica", categoria: "Declaração Canônica", titulo: "Confissão de Gojo no pós-vida", desc: "Em conversa com Geto, Gojo admite que Sukuna era mais forte e não usou tudo o que tinha.", capitulo: "Cap. 236", peso: 10 },
+  { id: "EV-03", personagem: "Ryomen Sukuna", tipo: "Fato/Prova Canônica", categoria: "QI Tático", titulo: "Criação do Corte que Corta o Mundo", desc: "Sukuna usou a segunda adaptação de Mahoraga como modelo para expandir o alvo do Desmantelar ao próprio espaço.", capitulo: "Cap. 236", peso: 10 },
+  { id: "EV-04", personagem: "Ryomen Sukuna", tipo: "Fato/Prova Canônica", categoria: "Expansão de Domínio", titulo: "Domínio Aberto vs. Barreira Fechada", desc: "O Santuário Malevolente sem barreira atacou o exterior frágil do Vazio Ilimitado, quebrando-o repetidas vezes.", capitulo: "Cap. 225-228", peso: 9 },
+  { id: "EV-05", personagem: "Ryomen Sukuna", tipo: "Fato/Prova Canônica", categoria: "Energia Amaldiçoada", titulo: "Reservas colossais de energia", desc: "Yuta Okkotsu confirma que Sukuna possui mais do que o dobro de suas próprias reservas de energia.", capitulo: "Cap. 225", peso: 8 },
+  { id: "EV-06", personagem: "Ryomen Sukuna", tipo: "Argumento Lógico", categoria: "Versatilidade", titulo: "Restrição estratégica (Cartas na manga)", desc: "Sukuna lutou no corpo de Megumi sem revelar sua forma Heian ou a Flecha de Fogo (Kamino) pois precisava enfrentar o elenco restante.", capitulo: "Cap. 236-238", peso: 9 },
+  { id: "EV-07", personagem: "Ryomen Sukuna", tipo: "Tese/Teoria", categoria: "Cenário Hipotético", titulo: "Superioridade na Forma Verdadeira (Era Heian)", desc: "Com quatro braços e duas bocas, Sukuna venceria os duelos físicos dentro dos domínios sem sofrer o atraso de 0,01s.", capitulo: "Cap. 237-238", peso: 10 },
+  { id: "EV-08", personagem: "Satoru Gojo", tipo: "Fato/Prova Canônica", categoria: "Combate Físico", titulo: "Domínio absoluto no corpo a corpo", desc: "Gojo superou Sukuna dentro das expansões de domínio, nocauteando-o com um Fulgor Negro (Black Flash).", capitulo: "Cap. 229-232", peso: 9 },
+  { id: "EV-09", personagem: "Satoru Gojo", tipo: "Fato/Prova Canônica", categoria: "Técnica Inata", titulo: "Vazio Roxo Irrestrito", desc: "Gojo improvisou um Vazio Roxo omnidirecional no ar, destruindo Mahoraga e deixando Sukuna gravemente ferido sem cura rápida.", capitulo: "Cap. 235", peso: 9 },
+  { id: "EV-10", personagem: "Satoru Gojo", tipo: "Fato/Prova Canônica", categoria: "Declaração do Autor", titulo: "Fator surpresa e baixa de guarda", desc: "Gege Akutami revelou em exposição que Gojo só foi atingido pelo corte final por ter baixado a guarda após destruir Mahoraga.", capitulo: "Exposição JJK", peso: 9 },
+  { id: "EV-11", personagem: "Satoru Gojo", tipo: "Argumento Lógico", categoria: "Desvantagem Numérica", titulo: "Combate 3 contra 1 (Dez Sombras)", desc: "Sukuna precisou roubar o corpo de Megumi e invocar Mahoraga e Agito para criar uma brecha contra o Mugen.", capitulo: "Cap. 233-234", peso: 9 },
+  { id: "EV-12", personagem: "Satoru Gojo", tipo: "Argumento Lógico", categoria: "Eficiência Técnica", titulo: "Seis Olhos + Ilimitado", desc: "A combinação garante defesa absoluta (Mugen) e gasto energético quase nulo, tornando Gojo invencível em lutas de atrito puro.", capitulo: "Obra Geral", peso: 8 },
+  { id: "EV-13", personagem: "Satoru Gojo", tipo: "Tese/Teoria", categoria: "Cenário Hipotético", titulo: "Vitória sem o fator Mahoraga", desc: "Sem Mahoraga como modelo, Sukuna não descobriria o corte espacial e dependeria apenas da Amplificação de Domínio ou vitórias por domínio.", capitulo: "Análise Tática", peso: 9 },
+  { id: "EV-14", personagem: "Satoru Gojo", tipo: "Tese/Teoria", categoria: "Cenário Hipotético", titulo: "Gojo ciente do Voto Vinculativo", desc: "Se Gojo não tivesse baixado a guarda no Cap. 235, os Seis Olhos detectariam a faísca de energia e ele desviaria do corte letal.", capitulo: "Cap. 235-236", peso: 8 }
+];
+
+// Populate Category Filter
+const catSelect = document.getElementById("filter-cat");
+[...new Set(registros.map(r => r.categoria))].sort().forEach(c => {
+  const opt = document.createElement("option");
+  opt.value = c;
+  opt.textContent = c;
+  catSelect.appendChild(opt);
+});
+
+// Render Attribute Bars
+const barsContainer = document.getElementById("bars-container");
+const attrDetail = document.getElementById("attr-detail");
+
+atributos.forEach(attr => {
+  const row = document.createElement("div");
+  row.className = "attr-row";
+  row.style.cursor = "pointer";
+  const total = attr.gojo + attr.sukuna;
+  const gojoPct = (attr.gojo / total) * 100;
+  const sukunaPct = (attr.sukuna / total) * 100;
+
+  row.innerHTML = `
+    <div class="attr-labels">
+      <span class="attr-name">${attr.criterio}</span>
+      <span class="attr-scores">
+        <span style="color:var(--gojo)">${attr.gojo.toFixed(1)}</span> vs 
+        <span style="color:var(--sukuna)">${attr.sukuna.toFixed(1)}</span>
+      </span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-gojo" style="width:${gojoPct}%"></div>
+      <div class="bar-sukuna" style="width:${sukunaPct}%"></div>
+    </div>
+  `;
+  row.addEventListener("mouseenter", () => {
+    attrDetail.innerHTML = `<strong style="color:var(--text)">${attr.criterio}:</strong> ${attr.obs}`;
+  });
+  barsContainer.appendChild(row);
+});
+
+// Render SVG Radar Chart
+function renderRadar() {
+  const container = document.getElementById("radar-container");
+  const size = 310;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = 105;
+  const levels = 4; // 6, 7, 8, 9, 10
+  const minVal = 6;
+  const maxVal = 10;
+  const n = atributos.length;
+
+  let svg = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
+
+  // Web rings
+  for (let l = 1; l <= levels; l++) {
+    const r = (radius / levels) * l;
+    let pts = [];
+    for (let i = 0; i < n; i++) {
+      const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+      pts.push(`${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`);
+    }
+    svg += `<polygon points="${pts.join(" ")}" fill="none" stroke="#334155" stroke-width="1"/>`;
+  }
+
+  // Axes & Labels
+  const shortLabels = ["Defesa", "Corpo a Corpo", "Ref. Domínio", "Est. Domínio", "Reservas EA", "Eficiência", "QI Batalha", "Poder Destr."];
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+    const x2 = cx + radius * Math.cos(angle);
+    const y2 = cy + radius * Math.sin(angle);
+    svg += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#334155" stroke-width="1"/>`;
+
+    const lx = cx + (radius + 24) * Math.cos(angle);
+    const ly = cy + (radius + 18) * Math.sin(angle);
+    const anchor = Math.cos(angle) > 0.1 ? "start" : Math.cos(angle) < -0.1 ? "end" : "middle";
+    svg += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="middle">${shortLabels[i]}</text>`;
+  }
+
+  function getPolygon(key) {
+    return atributos.map((a, i) => {
+      const val = Math.max(minVal, Math.min(maxVal, a[key]));
+      const r = ((val - minVal) / (maxVal - minVal)) * radius;
+      const angle = (Math.PI * 2 * i) / n - Math.PI / 2;
+      return `${cx + r * Math.cos(angle)},${cy + r * Math.sin(angle)}`;
+    }).join(" ");
+  }
+
+  svg += `<polygon points="${getPolygon("gojo")}" fill="rgba(56, 189, 248, 0.25)" stroke="#38bdf8" stroke-width="2"/>`;
+  svg += `<polygon points="${getPolygon("sukuna")}" fill="rgba(244, 63, 94, 0.25)" stroke="#f43f5e" stroke-width="2"/>`;
+  svg += `</svg>`;
+  container.innerHTML = svg;
+}
+renderRadar();
+
+// Table Filtering & Sorting
+let sortKey = "id";
+let sortAsc = true;
+
+function renderTable() {
+  const charVal = document.getElementById("filter-char").value;
+  const typeVal = document.getElementById("filter-type").value;
+  const catVal = document.getElementById("filter-cat").value;
+  const searchVal = document.getElementById("filter-search").value.toLowerCase();
+
+  let filtered = registros.filter(r => {
+    if (charVal !== "ALL" && r.personagem !== charVal) return false;
+    if (typeVal !== "ALL" && r.tipo !== typeVal) return false;
+    if (catVal !== "ALL" && r.categoria !== catVal) return false;
+    if (searchVal && !(r.titulo.toLowerCase().includes(searchVal) || r.desc.toLowerCase().includes(searchVal) || r.capitulo.toLowerCase().includes(searchVal))) return false;
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    let valA = a[sortKey];
+    let valB = b[sortKey];
+    if (typeof valA === "string") valA = valA.toLowerCase();
+    if (typeof valB === "string") valB = valB.toLowerCase();
+    if (valA < valB) return sortAsc ? -1 : 1;
+    if (valA > valB) return sortAsc ? 1 : -1;
+    return 0;
+  });
+
+  document.getElementById("kpi-filtered-count").textContent = filtered.length;
+
+  const tbody = document.getElementById("table-body");
+  tbody.innerHTML = filtered.map(r => {
+    const charClass = r.personagem === "Satoru Gojo" ? "tag-gojo" : "tag-sukuna";
+    const typeClass = r.tipo.includes("Fato") ? "tag-fato" : r.tipo.includes("Argumento") ? "tag-arg" : "tag-tese";
+    return `
+      <tr>
+        <td style="font-family:monospace; color:var(--text-muted)">${r.id}</td>
+        <td><span class="tag ${charClass}">${r.personagem}</span></td>
+        <td><span class="tag ${typeClass}">${r.tipo}</span></td>
+        <td style="color:var(--text-muted)">${r.categoria}</td>
+        <td>
+          <strong style="display:block; margin-bottom:2px;">${r.titulo}</strong>
+          <span style="color:var(--text-muted); font-size:0.85rem;">${r.desc}</span>
+        </td>
+        <td style="font-family:monospace; font-size:0.85rem;">${r.capitulo}</td>
+        <td><span class="weight-pill">${r.peso}/10</span></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function sortTable(key) {
+  if (sortKey === key) sortAsc = !sortAsc;
+  else { sortKey = key; sortAsc = true; }
+  renderTable();
+}
+
+document.getElementById("filter-char").addEventListener("change", renderTable);
+document.getElementById("filter-type").addEventListener("change", renderTable);
+document.getElementById("filter-cat").addEventListener("change", renderTable);
+document.getElementById("filter-search").addEventListener("input", renderTable);
+
+renderTable();
+</script>
+</body>
+</html>
